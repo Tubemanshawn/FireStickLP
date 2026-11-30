@@ -10,6 +10,10 @@ on:
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 
+# Lets the build save each .ipa as a GitHub Release (releases never expire).
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -58,3 +62,16 @@ jobs:
         with:
           name: build-log
           path: FireTvLp-iOS/build.log
+
+      # Saves the .ipa as a GitHub Release so it never expires.
+      # Newest build is always at: releases/latest/download/FireTvLp.ipa
+      - name: Save as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-$(date -u +%Y-%m-%d)-run${{ github.run_number }}"
+          gh release create "$TAG" "FireTvLp-iOS/FireTvLp.ipa" \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "FireTvLp build $(date -u +%Y-%m-%d) (run ${{ github.run_number }})" \
+            --notes "Automatic build from commit ${GITHUB_SHA::7}."
